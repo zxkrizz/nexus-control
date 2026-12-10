@@ -18,6 +18,7 @@ def client():
     with TestClient(app) as c:
         r = c.post("/api/auth/login", json={"username": "admin", "password": "admin"})
         assert r.status_code == 200, r.text
+        c.headers["X-CSRF-Token"] = c.cookies.get("nexus_csrf", "")
         yield c
 
 

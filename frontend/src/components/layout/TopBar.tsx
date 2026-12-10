@@ -82,7 +82,12 @@ export function TopBar({ onToggleNav, user }: { onToggleNav: () => void; user: {
         className="flex items-center gap-1 rounded-sm px-2 py-1 text-xs hover:bg-card/10"
         title="Sign out"
         onClick={async () => {
-          await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
+          const csrf = document.cookie.split("; ").find((c) => c.startsWith("nexus_csrf="))?.split("=")[1];
+          await fetch("/api/auth/logout", {
+            method: "POST",
+            credentials: "include",
+            headers: csrf ? { "X-CSRF-Token": csrf } : {},
+          });
           window.location.reload();
         }}
       >

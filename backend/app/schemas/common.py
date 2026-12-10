@@ -11,3 +11,4 @@ class Page(BaseModel, Generic[T]):
     page: int
     page_size: int
     pages: int
+    next_cursor: int | None = None

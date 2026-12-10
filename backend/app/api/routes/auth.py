@@ -62,12 +62,19 @@ def _out(user: User) -> UserOut:
 
 
 @router.post("/login", response_model=UserOut)
-def login(data: LoginIn, response: Response, db: Session = Depends(get_db)):
+def login(data: LoginIn, response: Response, request: Request, db: Session = Depends(get_db)):
+    from app.core.middleware import CSRF_COOKIE, login_locked, record_login_failure
+
+    key = request.client.host if request.client else "unknown"
+    if login_locked(key):
+        raise HTTPException(429, "Login rate limit exceeded; try again later.")
     user = db.query(User).filter(User.username == data.username).first()
     if not user or not verify_password(data.password, user.password_hash):
+        record_login_failure(key)
         raise HTTPException(401, "Invalid credentials")
     token = create_session(db, user)
     response.set_cookie(COOKIE, token, httponly=True, samesite="lax", max_age=7 * 24 * 3600)
+    response.set_cookie(CSRF_COOKIE, new_token(), samesite="lax", max_age=7 * 24 * 3600)
     audit(db, user, "login", "session")
     return _out(user)
 

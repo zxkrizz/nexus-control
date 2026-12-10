@@ -38,6 +38,7 @@ def test_viewer_cannot_write(db_session, client):
     db_session.commit()
     with TestClient(app) as c:
         assert c.post("/api/auth/login", json={"username": "viewer1", "password": "v"}).status_code == 200
+        c.headers["X-CSRF-Token"] = c.cookies.get("nexus_csrf", "")
         assert c.get("/api/assets").status_code == 200
         assert c.post("/api/assets", json={"name": "x", "asset_type": "server"}).status_code == 403
 

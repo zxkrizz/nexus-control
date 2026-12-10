@@ -33,6 +33,8 @@ jobs:
       - run: npx tsc --noEmit
       - run: npx vitest run --coverage
       - run: npm run build
+      - name: bundle budget
+        run: node -e "const fs=require('fs'),z=require('zlib'),p='dist/assets';let max=0;for(const f of fs.readdirSync(p)){if(!f.endsWith('.js'))continue;const s=z.gzipSync(fs.readFileSync(p+'/'+f)).length;if(s>max)max=s;}console.log('max gzip bytes',max);if(max>400000)process.exit(1);"
 
   e2e:
     runs-on: ubuntu-latest

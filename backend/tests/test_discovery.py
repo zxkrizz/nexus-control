@@ -4,35 +4,35 @@ from app.services import discovery as disc
 
 
 def test_parse_range():
-    assert disc.parse_range("10.0.0.1-10.0.0.3") == ["10.0.0.1", "10.0.0.2", "10.0.0.3"]
-    assert "10.0.0.1" in disc.parse_range("10.0.0.0/30")
+    assert disc.parse_range("10.9.0.1-10.9.0.3") == ["10.9.0.1", "10.9.0.2", "10.9.0.3"]
+    assert "10.9.0.1" in disc.parse_range("10.9.0.0/30")
 
 
 def test_scan_finds_and_dedupes(client, db_session, monkeypatch):
     from app.models.discovery import DiscoveryScan
     from app.models.infra import Asset, IpAddress
 
-    monkeypatch.setattr(disc, "probe", lambda ip: (ip in ("10.0.0.1", "10.0.0.2"), "icmp"))
+    monkeypatch.setattr(disc, "probe", lambda ip: (ip in ("10.9.0.1", "10.9.0.2"), "icmp"))
     monkeypatch.setattr(disc, "_hostname", lambda ip: f"node-{ip.split('.')[-1]}")
     monkeypatch.setattr(disc, "_arp_table", lambda: {})
 
     existing = Asset(name="known", hostname="node-2", asset_type="physical_server")
     db_session.add(existing)
     db_session.flush()
-    db_session.add(IpAddress(asset_id=existing.id, address="10.0.0.2"))
+    db_session.add(IpAddress(asset_id=existing.id, address="10.9.0.2"))
     db_session.commit()
 
-    scan = DiscoveryScan(target="10.0.0.1-10.0.0.3", status="running")
+    scan = DiscoveryScan(target="10.9.0.1-10.9.0.3", status="running")
     db_session.add(scan)
     db_session.commit()
-    disc.run_scan(db_session, scan, hosts=["10.0.0.1", "10.0.0.2", "10.0.0.3"])
+    disc.run_scan(db_session, scan, hosts=["10.9.0.1", "10.9.0.2", "10.9.0.3"])
 
     assert scan.status == "done"
     assert scan.found == 2
     cands = db_session.query(DiscoveryCandidate).filter_by(scan_id=scan.id).all()
     by_ip = {c.ip: c for c in cands}
-    assert by_ip["10.0.0.2"].asset_id == existing.id  # dedupe by hostname/IP
-    assert by_ip["10.0.0.1"].asset_id is None
+    assert by_ip["10.9.0.2"].asset_id == existing.id  # dedupe by hostname/IP
+    assert by_ip["10.9.0.1"].asset_id is None
 
     created = disc.import_candidates(db_session, scan.id, [c.id for c in cands if c.asset_id is None])
     assert len(created) == 1

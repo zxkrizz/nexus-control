@@ -6,6 +6,7 @@ from app.main import app  # noqa: F401 - ensures migrations ran via conftest cli
 
 def _login(client):
     assert client.post("/api/auth/login", json={"username": "admin", "password": "admin"}).status_code == 200
+    client.headers["X-CSRF-Token"] = client.cookies.get("nexus_csrf", "")
 
 
 def test_alert_lifecycle_creates_and_resolves_incident(client, db_session):

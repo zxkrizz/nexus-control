@@ -27,19 +27,31 @@ def dashboard(db: Session) -> dict:
     used_storage = sum((a.storage_gb or 0) * 0.62 for a in assets)
 
     services = db.query(Service).filter(Service.enabled == True).all()  # noqa: E712
+    since_uptime = datetime.now(timezone.utc) - timedelta(hours=24)
+    checks = (
+        db.query(MonitoringCheck)
+        .filter(
+            MonitoringCheck.service_id.in_([s.id for s in services]),
+            MonitoringCheck.timestamp >= since_uptime,
+        )
+        .order_by(MonitoringCheck.id.desc())
+        .all()
+    )
+    last_by_service: dict[int, MonitoringCheck] = {}
+    totals: dict[int, list[bool]] = {}
+    for c in checks:
+        if c.service_id not in last_by_service:
+            last_by_service[c.service_id] = c
+        totals.setdefault(c.service_id, []).append(c.success)
     service_states = []
     for svc in services:
-        last = (
-            db.query(MonitoringCheck)
-            .filter(MonitoringCheck.service_id == svc.id)
-            .order_by(MonitoringCheck.timestamp.desc())
-            .first()
-        )
+        last = last_by_service.get(svc.id)
+        succ = totals.get(svc.id)
         service_states.append({
             "id": svc.id, "name": svc.name, "url": svc.url,
             "status": "up" if last and last.success else ("down" if last else "unknown"),
             "response_time_ms": last.response_time_ms if last else None,
-            "uptime_pct": uptime_pct(db, svc.id),
+            "uptime_pct": (sum(1 for s in succ if s) / len(succ) * 100) if succ else None,
             "is_demo": svc.is_demo,
         })
 

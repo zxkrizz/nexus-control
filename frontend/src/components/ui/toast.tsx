@@ -24,7 +24,7 @@ export function ToastHost() {
   }, []);
 
   return (
-    <div className="pointer-events-none fixed bottom-4 right-4 z-50 flex w-72 flex-col gap-2">
+      <div className="pointer-events-none fixed bottom-4 right-4 z-50 flex w-72 flex-col gap-2" role="status" aria-live="polite">
       {items.map((t) => (
         <div
           key={t.id}

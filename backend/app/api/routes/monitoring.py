@@ -73,6 +73,7 @@ def metrics(
     hours: int = 24,
     page: int = 1,
     page_size: int = 500,
+    cursor: int | None = None,
     db: Session = Depends(get_db),
 ):
     from datetime import datetime, timedelta, timezone
@@ -81,11 +82,15 @@ def metrics(
     q = db.query(Metric).filter(Metric.kind == kind, Metric.timestamp >= since)
     if asset_id is not None:
         q = q.filter(Metric.asset_id == asset_id)
+    if cursor is not None:
+        q = q.filter(Metric.id < cursor)
     total = q.count()
-    rows = q.order_by(Metric.timestamp.desc()).offset((page - 1) * page_size).limit(page_size).all()
+    rows = q.order_by(Metric.id.desc()).limit(page_size).all()
+    next_cursor = rows[-1].id if rows else None
     return Page[MetricOut](
         items=[MetricOut.model_validate(m) for m in rows],
         total=total, page=page, page_size=page_size, pages=max(1, -(-total // page_size)),
+        next_cursor=next_cursor,
     )
 
 

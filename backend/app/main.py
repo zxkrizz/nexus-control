@@ -9,9 +9,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 
-from app.api.router import api_router
+from app.api.router import api_router, api_v1
 from app.api.routes.auth import _current
 from app.core.config import settings
+from app.core.middleware import PlatformMiddleware, problem, record_login_failure
 from app.core.security import role_at_least
 from app.database import SessionLocal, init_db
 from app.models.auth import ROLE_EDITOR
@@ -64,6 +65,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title=settings.app_name, version=settings.app_version, lifespan=lifespan)
 
+app.add_middleware(PlatformMiddleware)
 app.add_middleware(AuthMiddleware)
 app.add_middleware(
     CORSMiddleware,
@@ -74,11 +76,25 @@ app.add_middleware(
 )
 
 app.include_router(api_router)
+app.include_router(api_v1)
+
+
+@app.exception_handler(Exception)
+async def unhandled_handler(request: Request, exc: Exception):
+    return problem(500, "Internal Server Error", str(exc))
 
 
 @app.exception_handler(RequestValidationError)
 async def validation_handler(request: Request, exc: RequestValidationError):
-    return JSONResponse(status_code=422, content={"detail": jsonable_encoder(exc.errors())})
+    return JSONResponse(
+        status_code=422,
+        content={
+            "type": "https://httpstatuses.com/422",
+            "title": "Unprocessable Entity",
+            "status": 422,
+            "detail": jsonable_encoder(exc.errors()),
+        },
+    )
 
 
 @app.get("/api/health")

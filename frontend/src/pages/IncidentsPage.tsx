@@ -148,7 +148,7 @@ export function IncidentsPage() {
             <Textarea rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
           </div>
           <div className="flex justify-end">
-            <Button type="submit" disabled={createMut.isPending}>Open incident</Button>
+            <Button type="button" disabled={createMut.isPending} onClick={() => createMut.mutate()}>Open incident</Button>
           </div>
         </form>
       </Dialog>

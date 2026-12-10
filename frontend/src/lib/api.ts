@@ -22,9 +22,14 @@ async function parseError(res: Response) {
 }
 
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const csrf = document.cookie.split("; ").find((c) => c.startsWith("nexus_csrf="))?.split("=")[1];
   const res = await fetch(`${BASE}${path}`, {
     credentials: "include",
-    headers: { "Content-Type": "application/json", ...(options.headers as Record<string, string>) },
+    headers: {
+      "Content-Type": "application/json",
+      ...(csrf ? { "X-CSRF-Token": csrf } : {}),
+      ...(options.headers as Record<string, string>),
+    },
     ...options,
   });
   if (!res.ok) throw new ApiError(res.status, await parseError(res));
