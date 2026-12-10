@@ -31,3 +31,12 @@ def db_session():
         yield db
     finally:
         db.close()
+
+
+@pytest.fixture(autouse=True)
+def _clear_login_limit():
+    from app.core.middleware import FAILURES
+
+    FAILURES.clear()
+    yield
+    FAILURES.clear()

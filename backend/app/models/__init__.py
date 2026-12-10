@@ -6,6 +6,7 @@ from app.models.automation import AutomationScript, ScriptRun, ScriptSchedule, S
 from app.models.incidents import Incident, IncidentSeverity, IncidentStatus, IncidentUpdate
 from app.models.maintenance import MaintenanceWindow, MaintenanceStatus
 from app.models.auth import ApiKey, AuditLog, User, UserSession
+from app.core.permissions import UserPermission
 from app.models.alerts import AlertRule, AlertState, Notification
 from app.models.discovery import DiscoveryCandidate, DiscoveryScan
 

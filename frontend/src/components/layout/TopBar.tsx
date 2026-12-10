@@ -1,15 +1,18 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Bell, Grid3x3, HelpCircle, Inbox, Menu, Moon, Search, Settings, Sun } from "lucide-react";
+import { Bell, Grid3x3, HelpCircle, Inbox, KeyRound, Menu, Moon, Search, Settings, Shield, Sun } from "lucide-react";
 import { applyTheme } from "../../lib/theme";
 import { setLanguage } from "../../lib/i18n";
+import { ApiKeysDialog, TwoFactorDialog } from "../SecurityDialogs";
 
 export function TopBar({ onToggleNav, user }: { onToggleNav: () => void; user: { username: string; role: string } }) {
   const navigate = useNavigate();
   const [q, setQ] = useState("");
   const { t, i18n } = useTranslation();
   const [dark, setDark] = useState(() => document.documentElement.classList.contains("dark"));
+  const [twoFa, set2fa] = useState(false);
+  const [keysOpen, setKeys] = useState(false);
 
   return (
     <header className="flex h-10 shrink-0 items-center gap-3 bg-[hsl(var(--topbar))] px-3 text-white">
@@ -93,6 +96,26 @@ export function TopBar({ onToggleNav, user }: { onToggleNav: () => void; user: {
       >
         {user.username} · {user.role}
       </button>
+      <button
+        className="rounded p-1 hover:bg-card/10 hover:text-white"
+        aria-label="Two-factor authentication"
+        title="Two-factor authentication"
+        onClick={() => set2fa(true)}
+      >
+        <Shield size={15} />
+      </button>
+      {user.role === "admin" && (
+        <button
+          className="rounded p-1 hover:bg-card/10 hover:text-white"
+          aria-label="API keys"
+          title="API keys"
+          onClick={() => setKeys(true)}
+        >
+          <KeyRound size={15} />
+        </button>
+      )}
+      <TwoFactorDialog open={twoFa} onClose={() => set2fa(false)} />
+      <ApiKeysDialog open={keysOpen} onClose={() => setKeys(false)} />
     </header>
   );
 }

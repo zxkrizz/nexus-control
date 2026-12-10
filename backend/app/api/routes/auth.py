@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.core.security import (
@@ -24,6 +24,11 @@ COOKIE = "nexus_session"
 class LoginIn(BaseModel):
     username: str
     password: str
+    code: str | None = None
+
+
+class CodeIn(BaseModel):
+    code: str = Field(min_length=6, max_length=6)
 
 
 class UserOut(BaseModel):
@@ -34,11 +39,13 @@ class UserOut(BaseModel):
 
 class KeyIn(BaseModel):
     label: str
+    scopes: list[str] = Field(default_factory=lambda: ["read", "write"])
 
 
 class KeyOut(BaseModel):
     id: int
     label: str
+    scopes: list[str] = []
     token: str | None = None
 
 
@@ -61,6 +68,43 @@ def _out(user: User) -> UserOut:
     return UserOut(id=user.id, username=user.username, role=user.role)
 
 
+@router.post("/2fa/setup")
+def twofa_setup(request: Request, db: Session = Depends(get_db)):
+    from app.core.totp import new_secret, otpauth_uri
+
+    user = _current(request, db)
+    if not user:
+        raise HTTPException(401, "Not authenticated")
+    secret = new_secret()
+    user.totp_secret = secret
+    db.commit()
+    return {"secret": secret, "uri": otpauth_uri(secret, user.username)}
+
+
+@router.post("/2fa/enable")
+def twofa_enable(data: CodeIn, request: Request, db: Session = Depends(get_db)):
+    from app.core.totp import verify
+
+    user = _current(request, db)
+    if not user or not user.totp_secret or not verify(user.totp_secret, data.code):
+        raise HTTPException(400, "Invalid code")
+    user.totp_enabled = True
+    db.commit()
+    return {"ok": True}
+
+
+@router.post("/2fa/disable")
+def twofa_disable(data: CodeIn, request: Request, db: Session = Depends(get_db)):
+    from app.core.totp import verify
+
+    user = _current(request, db)
+    if not user or not user.totp_secret or not verify(user.totp_secret, data.code):
+        raise HTTPException(400, "Invalid code")
+    user.totp_enabled = False
+    db.commit()
+    return {"ok": True}
+
+
 @router.post("/login", response_model=UserOut)
 def login(data: LoginIn, response: Response, request: Request, db: Session = Depends(get_db)):
     from app.core.middleware import CSRF_COOKIE, login_locked, record_login_failure
@@ -72,6 +116,11 @@ def login(data: LoginIn, response: Response, request: Request, db: Session = Dep
     if not user or not verify_password(data.password, user.password_hash):
         record_login_failure(key)
         raise HTTPException(401, "Invalid credentials")
+    if user.totp_enabled:
+        from app.core.totp import verify
+
+        if not data.code or not verify(user.totp_secret or "", data.code):
+            raise HTTPException(401, "2fa required")
     token = create_session(db, user)
     response.set_cookie(COOKIE, token, httponly=True, samesite="lax", max_age=7 * 24 * 3600)
     response.set_cookie(CSRF_COOKIE, new_token(), samesite="lax", max_age=7 * 24 * 3600)
@@ -144,7 +193,7 @@ def list_keys(request: Request, db: Session = Depends(get_db)):
     user = _current(request, db)
     if not user or not role_at_least(user.role, ROLE_ADMIN):
         raise HTTPException(403, "Admin role required")
-    return [KeyOut(id=k.id, label=k.label) for k in db.query(ApiKey).all()]
+    return [KeyOut(id=k.id, label=k.label, scopes=k.scopes or []) for k in db.query(ApiKey).all()]
 
 
 @router.post("/api-keys", response_model=KeyOut, status_code=201)
@@ -153,11 +202,26 @@ def create_key(data: KeyIn, request: Request, db: Session = Depends(get_db)):
     if not user or not role_at_least(user.role, ROLE_ADMIN):
         raise HTTPException(403, "Admin role required")
     token = new_token()
-    row = ApiKey(user_id=user.id, label=data.label, key_hash=hash_token(token))
+    row = ApiKey(user_id=user.id, label=data.label, key_hash=hash_token(token), scopes=data.scopes)
     db.add(row)
     db.commit()
     audit(db, user, "api_key.create", "api_key", row.id, data.label)
-    return KeyOut(id=row.id, label=row.label, token=token)
+    return KeyOut(id=row.id, label=row.label, scopes=row.scopes, token=token)
+
+
+@router.post("/api-keys/{key_id}/rotate", response_model=KeyOut)
+def rotate_key(key_id: int, request: Request, db: Session = Depends(get_db)):
+    user = _current(request, db)
+    if not user or not role_at_least(user.role, ROLE_ADMIN):
+        raise HTTPException(403, "Admin role required")
+    row = db.get(ApiKey, key_id)
+    if not row:
+        raise HTTPException(404, "Key not found")
+    token = new_token()
+    row.key_hash = hash_token(token)
+    db.commit()
+    audit(db, user, "api_key.rotate", "api_key", row.id, row.label)
+    return KeyOut(id=row.id, label=row.label, scopes=row.scopes, token=token)
 
 
 @router.delete("/api-keys/{key_id}", status_code=204)

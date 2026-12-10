@@ -34,11 +34,20 @@ class AuthMiddleware(BaseHTTPMiddleware):
         try:
             user = _current(request, db)
             if not user:
-                return JSONResponse({"detail": "Not authenticated"}, status_code=401)
-            if request.method in ("POST", "PUT", "PATCH", "DELETE") and not role_at_least(
-                user.role, ROLE_EDITOR
-            ):
-                return JSONResponse({"detail": "Editor role required"}, status_code=403)
+                return problem(401, "Unauthorized", "Not authenticated.")
+            from app.core.permissions import can, module_for
+
+            module = module_for(path)
+            need = "write" if request.method in ("POST", "PUT", "PATCH", "DELETE") else "read"
+            if not can(user, module, need, db):
+                return problem(403, "Forbidden", f"Role '{user.role}' lacks '{need}' on '{module}'.")
+            key = request.headers.get("X-API-Key")
+            if key and need == "write":
+                from app.core.security import key_row
+
+                row = key_row(db, key)
+                if row and "write" not in (row.scopes or []):
+                    return problem(403, "Forbidden", "API key lacks write scope.")
         finally:
             db.close()
         return await call_next(request)

@@ -88,9 +88,9 @@ describe("page smoke", () => {
 
   it("TopBar shows region and user", () => {
     render(
-      <MemoryRouter>
-        <TopBar onToggleNav={() => {}} user={{ username: "admin", role: "admin" }} />
-      </MemoryRouter>,
+      withQc(
+        <TopBar onToggleNav={() => {}} user={{ username: "admin", role: "admin" }} />,
+      ),
     );
     expect(screen.getByText(/eu-central-1/)).toBeInTheDocument();
     expect(screen.getByText(/admin · admin/)).toBeInTheDocument();

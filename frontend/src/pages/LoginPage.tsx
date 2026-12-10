@@ -8,15 +8,20 @@ import { Input } from "../components/ui/input";
 export function LoginPage({ onDone }: { onDone: () => void }) {
   const [username, setUsername] = useState("admin");
   const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [needCode, setNeedCode] = useState(false);
   const [error, setError] = useState("");
 
   const mut = useMutation({
-    mutationFn: () => apiPost<{ username: string }>("/auth/login", { username, password }),
+    mutationFn: () => apiPost<{ username: string }>("/auth/login", { username, password, code: needCode ? code : undefined }),
     onSuccess: () => {
       setError("");
       onDone();
     },
-    onError: (e: Error) => setError(e.message),
+    onError: (e: Error) => {
+      if (e.message.includes("2fa")) setNeedCode(true);
+      setError(e.message);
+    },
   });
 
   return (
@@ -40,6 +45,9 @@ export function LoginPage({ onDone }: { onDone: () => void }) {
           onChange={(e) => setPassword(e.target.value)}
           placeholder="Password"
         />
+        {needCode && (
+          <Input value={code} onChange={(e) => setCode(e.target.value)} placeholder="2FA code" />
+        )}
         {error && <p className="text-xs text-[hsl(var(--destructive))]">{error}</p>}
         <Button type="submit" className="w-full" disabled={mut.isPending}>
           Sign in

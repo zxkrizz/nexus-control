@@ -6,6 +6,7 @@ from app.models.auth import ROLE_ADMIN, ROLE_EDITOR, ROLE_VIEWER, ApiKey, User, 
 
 ITERATIONS = 120_000
 SESSION_TTL_HOURS = 24 * 7
+IDLE_HOURS = 12
 
 
 def _now() -> datetime:
@@ -54,14 +55,30 @@ def create_session(db, user: User) -> str:
 
 def session_user(db, token: str) -> User | None:
     row = db.query(UserSession).filter(UserSession.token_hash == hash_token(token)).first()
-    if not row or _naive(row.expires_at) < _naive(_now()):
+    if not row:
         return None
+    now = _now()
+    idle = _naive(now) - _naive(row.last_seen or row.created_at)
+    if idle > timedelta(hours=IDLE_HOURS) or _naive(row.expires_at) < _naive(now):
+        db.delete(row)
+        db.commit()
+        return None
+    row.last_seen = _naive(now)
+    db.commit()
     return db.get(User, row.user_id)
 
 
+def key_row(db, key: str):
+    from app.models.auth import ApiKey
+
+    return db.query(ApiKey).filter(ApiKey.key_hash == hash_token(key)).first()
+
+
 def key_user(db, key: str) -> User | None:
-    row = db.query(ApiKey).filter(ApiKey.key_hash == hash_token(key)).first()
+    row = key_row(db, key)
     if not row:
+        return None
+    if row.expires_at and row.expires_at < _naive(_now()):
         return None
     row.last_used_at = _now()
     db.commit()
