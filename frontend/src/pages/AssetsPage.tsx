@@ -12,6 +12,7 @@ import { Badge } from "../components/ui/badge";
 import { Card, CardContent } from "../components/ui/card";
 import { Table, TBody, TD, TH, THead, TR } from "../components/ui/table";
 import { ConfirmDialog, Dialog } from "../components/ui/dialog";
+import { assetSchema, zodErrors } from "../lib/validation";
 import { EmptyState, Skeleton } from "../components/ui/skeleton";
 import { DemoBadge, PageHeader, statusTone } from "../components/ui/status";
 
@@ -53,6 +54,7 @@ function AssetForm({
   busy: boolean;
 }) {
   const [form, setForm] = useState({ ...emptyForm, ...initial });
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const set = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }));
 
   return (
@@ -60,7 +62,7 @@ function AssetForm({
       className="grid grid-cols-2 gap-3"
       onSubmit={(e) => {
         e.preventDefault();
-        onSubmit({
+        const payload = {
           ...form,
           cpu_cores: form.cpu_cores ? Number(form.cpu_cores) : null,
           ram_gb: form.ram_gb ? Number(form.ram_gb) : null,
@@ -69,9 +71,19 @@ function AssetForm({
           ip_addresses: form.ip_addresses
             .filter((ip) => ip.trim())
             .map((ip, i) => ({ address: ip.trim(), kind: "ipv4", is_primary: i === 0 })),
-        });
+        };
+        const parsed = assetSchema.safeParse(payload);
+        if (!parsed.success) {
+          setErrors(zodErrors(parsed.error));
+          return;
+        }
+        setErrors({});
+        onSubmit(payload);
       }}
     >
+      {Object.entries(errors).map(([k, v]) => (
+        <p key={k} className="col-span-2 text-xs text-[hsl(var(--destructive))]">{v}</p>
+      ))}
       <div className="col-span-2 grid grid-cols-2 gap-3">
         <div>
           <label className="mb-1 block text-xs text-[hsl(var(--muted-foreground))]">Name *</label>
@@ -365,24 +377,24 @@ export function AssetsPage() {
               }}
             />
           </div>
-          <Select value={type} onChange={(e) => { setType(e.target.value); setPage(1); }}>
+          <Select aria-label="Filter by type" value={type} onChange={(e) => { setType(e.target.value); setPage(1); }}>
             <option value="">All types</option>
             {ASSET_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
           </Select>
-          <Select value={env} onChange={(e) => { setEnv(e.target.value); setPage(1); }}>
+          <Select aria-label="Filter by environment" value={env} onChange={(e) => { setEnv(e.target.value); setPage(1); }}>
             <option value="">All environments</option>
             <option value="production">Production</option>
             <option value="development">Development</option>
             <option value="lab">Lab</option>
           </Select>
-          <Select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
+          <Select aria-label="Filter by status" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
             <option value="">All statuses</option>
             <option value="online">Online</option>
             <option value="degraded">Degraded</option>
             <option value="offline">Offline</option>
             <option value="maintenance">Maintenance</option>
           </Select>
-          <Select value={`${sort}:${order}`} onChange={(e) => {
+          <Select aria-label="Sort" value={`${sort}:${order}`} onChange={(e) => {
             const [s, o] = e.target.value.split(":");
             setSort(s);
             setOrder(o as "asc" | "desc");
@@ -464,7 +476,7 @@ export function AssetsPage() {
               {cols.ip !== false && <TH>IP</TH>}
               {cols.ram !== false && <TH>RAM</TH>}
               {cols.updated !== false && <TH>Updated</TH>}
-              <TH className="w-24" />
+              <TH className="w-24"><span className="sr-only">Actions</span></TH>
             </TR>
           </THead>
           <TBody>

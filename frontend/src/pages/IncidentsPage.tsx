@@ -10,6 +10,7 @@ import { Card, CardContent } from "../components/ui/card";
 import { Input, Select, Textarea } from "../components/ui/input";
 import { Badge } from "../components/ui/badge";
 import { Dialog } from "../components/ui/dialog";
+import { incidentSchema, zodErrors } from "../lib/validation";
 import { EmptyState, Skeleton } from "../components/ui/skeleton";
 import { PageHeader, statusTone } from "../components/ui/status";
 import { timeAgo } from "../lib/utils";
@@ -26,6 +27,16 @@ export function IncidentsPage() {
   const [status, setStatus] = useState("");
   const [severity, setSeverity] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const submit = () => {
+    const parsed = incidentSchema.safeParse(form);
+    if (!parsed.success) {
+      setErrors(zodErrors(parsed.error));
+      return;
+    }
+    setErrors({});
+    createMut.mutate();
+  };
   const [form, setForm] = useState({
     title: "", description: "", severity: "medium" as IncidentSeverity, asset_ids: [] as number[],
   });
@@ -113,7 +124,10 @@ export function IncidentsPage() {
       )}
 
       <Dialog open={createOpen} onClose={() => setCreateOpen(false)} title="New incident">
-        <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); createMut.mutate(); }}>
+        <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+          {Object.entries(errors).map(([k, v]) => (
+            <p key={k} className="text-xs text-[hsl(var(--destructive))]">{v}</p>
+          ))}
           <div>
             <label className="mb-1 block text-xs text-[hsl(var(--muted-foreground))]">Title *</label>
             <Input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
@@ -148,7 +162,7 @@ export function IncidentsPage() {
             <Textarea rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
           </div>
           <div className="flex justify-end">
-            <Button type="button" disabled={createMut.isPending} onClick={() => createMut.mutate()}>Open incident</Button>
+            <Button type="button" disabled={createMut.isPending} onClick={submit}>Open incident</Button>
           </div>
         </form>
       </Dialog>

@@ -9,3 +9,10 @@ if (typeof globalThis.ResizeObserver === "undefined") {
 }
 
 import "../lib/i18n";
+
+if (typeof globalThis.EventSource === "undefined") {
+  globalThis.EventSource = class {
+    onmessage: ((e: MessageEvent) => void) | null = null;
+    close() {}
+  } as unknown as typeof EventSource;
+}

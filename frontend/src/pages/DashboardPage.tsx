@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import {
   Area,
@@ -122,13 +122,13 @@ function Widget({
 }
 
 const TYPE_ICON_COLOR: Record<string, string> = {
-  physical_server: "#ec7211",
+  physical_server: "#b3540e",
   virtual_machine: "#6b00b3",
-  container: "#d13212",
+  container: "#a5270e",
   workstation: "#0073bb",
   network_device: "#1d8102",
-  storage: "#00a1c9",
-  cloud: "#ff9900",
+  storage: "#007a99",
+  cloud: "#b36b00",
 };
 
 const chartTooltip = {
@@ -144,11 +144,17 @@ export function DashboardPage() {
   const { hidden, hide, show, reset } = useHiddenWidgets();
   const [addOpen, setAddOpen] = useState(false);
 
+  const qc = useQueryClient();
   const { data, isLoading } = useQuery({
     queryKey: ["dashboard"],
     queryFn: () => apiGet<DashboardData>("/dashboard"),
-    refetchInterval: 30000,
   });
+
+  useEffect(() => {
+    const es = new EventSource("/api/events");
+    es.onmessage = () => qc.invalidateQueries({ queryKey: ["dashboard"] });
+    return () => es.close();
+  }, [qc]);
 
   if (isLoading || !data) {
     return (

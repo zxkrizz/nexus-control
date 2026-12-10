@@ -59,7 +59,7 @@ const groups: NavGroup[] = [
   },
 ];
 
-export function Sidebar({ collapsed, onToggle, role }: { collapsed: boolean; onToggle: () => void; role: string }) {
+export function Sidebar({ collapsed, onToggle, role, mobileOpen, onClose }: { collapsed: boolean; onToggle: () => void; role: string; mobileOpen: boolean; onClose: () => void }) {
   const { t } = useTranslation();
   if (collapsed) {
     return (
@@ -71,8 +71,14 @@ export function Sidebar({ collapsed, onToggle, role }: { collapsed: boolean; onT
     );
   }
   return (
-    <aside className="flex h-full w-60 shrink-0 flex-col overflow-y-auto border-r border-[hsl(var(--border))] bg-card">
-      <nav className="flex-1 py-2">
+    <aside className={cn(
+      "h-full w-60 shrink-0 flex-col overflow-y-auto border-r border-[hsl(var(--border))] bg-card",
+      mobileOpen ? "fixed inset-y-0 left-0 z-40 flex shadow-2xl" : "hidden md:flex",
+    )}>
+      <nav aria-label="Primary" className="flex-1 py-2 md:pt-2">
+        <button className="mb-1 ml-auto mr-2 rounded p-1 md:hidden" aria-label="Close navigation" onClick={onClose}>
+          <Menu size={16} />
+        </button>
         {groups.map((g) => (
           <div key={t(g.label)} className="mb-2">
             <p className="px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-[hsl(var(--muted-foreground))]">

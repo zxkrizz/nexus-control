@@ -12,12 +12,16 @@
     --border: 180 5% 85%;
     --muted: 180 4% 93%;
     --muted-foreground: 215 8% 36%;
-    --primary: 203 100% 37%;
+    --primary: 203 100% 31%;
     --primary-foreground: 0 0% 100%;
     --accent: 210 60% 97%;
     --destructive: 11 83% 45%;
     --success: 108 96% 26%;
     --warning: 26 87% 50%;
+  --warning-text: 26 90% 32%;
+  --success-text: 108 96% 20%;
+  --destructive-text: 11 83% 36%;
+  --info-text: 203 100% 30%;
     --topbar: 215 26% 19%;
   }
 
@@ -30,6 +34,10 @@
     --muted: 222 10% 18%;
     --muted-foreground: 215 10% 65%;
     --primary: 203 82% 48%;
+  --warning-text: 32 90% 60%;
+  --success-text: 108 70% 55%;
+  --destructive-text: 11 90% 65%;
+  --info-text: 203 90% 65%;
     --primary-foreground: 222 14% 10%;
     --accent: 217 19% 22%;
     --topbar: 222 16% 8%;

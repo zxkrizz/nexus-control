@@ -57,7 +57,7 @@ describe("phase 4", () => {
     render(withQc(<App />));
     await screen.findByText("Console Home");
     expect(screen.getAllByText("Dashboard").length).toBeGreaterThan(0);
-    await userEvent.click(screen.getByLabelText("Language"));
+    await userEvent.click(screen.getByRole("button", { name: "EN" }));
     await vi.waitFor(() => expect(screen.getAllByText("Pulpit").length).toBeGreaterThan(0));
     expect(screen.getAllByText("Inwentarz").length).toBeGreaterThan(0);
   });

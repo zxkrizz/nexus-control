@@ -7,6 +7,7 @@ from app.database import SessionLocal
 from app.models.monitoring import Service
 from app.services import alerts as alert_svc
 from app.services import automation_runs as runs_svc
+from app.services import events as events_svc
 from app.services import retention
 from app.services.metrics import SimulatedMetricsProvider, record_metrics
 from app.services.monitoring import run_check
@@ -26,9 +27,11 @@ async def monitoring_loop(stop: asyncio.Event) -> None:
         try:
             run_all_checks()
             tick_metrics()
+            events_svc.publish("tick")
             db = SessionLocal()
             try:
-                alert_svc.evaluate(db)
+                if alert_svc.evaluate(db):
+                    events_svc.publish("alert")
                 runs_svc.run_due(db, datetime.now(timezone.utc))
                 if retention.due(datetime.now(timezone.utc)):
                     retention.downsample(db)

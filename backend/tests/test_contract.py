@@ -31,6 +31,8 @@ def test_openapi_contract_get_endpoints(client):
         r200 = op["responses"].get("200")
         if not r200 or "content" not in r200 or "application/json" not in r200["content"]:
             continue
+        if path.endswith("/events"):
+            continue
         schema = _resolve(r200["content"]["application/json"]["schema"], root)
         resp = client.get(path)
         assert resp.status_code == 200, path

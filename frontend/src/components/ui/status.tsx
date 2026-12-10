@@ -81,7 +81,7 @@ export function PageHeader({
 
 export function DemoBadge() {
   return (
-    <span className="rounded bg-[hsl(var(--warning))]/15 px-1.5 py-0.5 text-[10px] font-medium text-[hsl(var(--warning))]">
+    <span className="rounded bg-[hsl(var(--warning))]/15 px-1.5 py-0.5 text-[10px] font-medium text-[hsl(var(--warning-text))]">
       DEMO
     </span>
   );

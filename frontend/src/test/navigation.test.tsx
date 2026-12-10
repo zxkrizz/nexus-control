@@ -7,7 +7,7 @@ describe("Sidebar navigation", () => {
   it("renders all module links", () => {
     render(
       <MemoryRouter>
-        <Sidebar collapsed={false} onToggle={() => {}} role="admin" />
+        <Sidebar collapsed={false} onToggle={() => {}} role="admin" mobileOpen={false} onClose={() => {}} />
       </MemoryRouter>,
     );
     for (const label of [
@@ -30,7 +30,7 @@ describe("Sidebar navigation", () => {
   it("links to each route", () => {
     render(
       <MemoryRouter>
-        <Sidebar collapsed={false} onToggle={() => {}} role="admin" />
+        <Sidebar collapsed={false} onToggle={() => {}} role="admin" mobileOpen={false} onClose={() => {}} />
       </MemoryRouter>,
     );
     const links = screen.getAllByRole("link");

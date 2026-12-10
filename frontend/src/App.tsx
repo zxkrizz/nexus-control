@@ -49,6 +49,7 @@ function PageFallback() {
 
 function Shell({ user }: { user: User }) {
   const [navCollapsed, setNavCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
 
   useEffect(() => {
@@ -64,9 +65,21 @@ function Shell({ user }: { user: User }) {
 
   return (
     <div className="flex h-screen flex-col overflow-hidden">
-      <TopBar user={user} onToggleNav={() => setNavCollapsed((c) => !c)} />
+      <TopBar
+        user={user}
+        onToggleNav={() => {
+          if (window.matchMedia("(max-width: 767px)").matches) setMobileOpen((v) => !v);
+          else setNavCollapsed((c) => !c);
+        }}
+      />
       <div className="flex min-h-0 flex-1">
-        <Sidebar collapsed={navCollapsed} onToggle={() => setNavCollapsed((c) => !c)} role={user.role} />
+        <Sidebar
+          collapsed={navCollapsed}
+          onToggle={() => setNavCollapsed((c) => !c)}
+          role={user.role}
+          mobileOpen={mobileOpen}
+          onClose={() => setMobileOpen(false)}
+        />
         <main className="flex-1 overflow-y-auto">
           <ErrorBoundary>
             <Suspense fallback={<PageFallback />}>

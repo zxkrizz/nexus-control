@@ -15,7 +15,7 @@ export function Tour() {
     setDone(true);
   };
   return (
-    <div className="fixed bottom-4 right-4 z-50 w-72 rounded-lg border border-[hsl(var(--border))] bg-card p-4 shadow-2xl">
+    <div role="region" aria-label="Onboarding" className="fixed bottom-4 right-4 z-50 w-72 rounded-lg border border-[hsl(var(--border))] bg-card p-4 shadow-2xl">
       <p className="text-sm font-semibold">{t("tour.title")}</p>
       <p className="mt-1 text-xs text-[hsl(var(--muted-foreground))]">{steps[step]}</p>
       <div className="mt-3 flex justify-end gap-2">

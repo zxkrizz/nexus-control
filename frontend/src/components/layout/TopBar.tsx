@@ -57,8 +57,6 @@ export function TopBar({ onToggleNav, user }: { onToggleNav: () => void; user: {
 
       <button
         className="rounded px-1.5 py-1 text-[11px] font-semibold hover:bg-card/10 hover:text-white"
-        aria-label={t("common.language")}
-        title={t("common.language")}
         onClick={() => setLanguage(i18n.language === "pl" ? "en" : "pl")}
       >
         {i18n.language === "pl" ? "PL" : "EN"}
