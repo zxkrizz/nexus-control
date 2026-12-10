@@ -6,7 +6,7 @@ from fastapi import HTTPException
 from sqlalchemy import or_
 from sqlalchemy.orm import Session, selectinload
 
-from app.models.infra import Asset, AssetStatus, AssetType, Container, Environment, IpAddress
+from app.models.infra import Asset, AssetStatus, AssetType, Container, Environment, IpAddress, utcnow
 from app.schemas.infra import AssetCreate, AssetUpdate
 
 
@@ -20,8 +20,10 @@ def list_assets(
     order: str = "asc",
     page: int = 1,
     page_size: int = 50,
+    deleted: bool = False,
 ):
     q = db.query(Asset).options(selectinload(Asset.ip_addresses))
+    q = q.filter(Asset.deleted_at.isnot(None) if deleted else Asset.deleted_at.is_(None))
     if search:
         like = f"%{search.lower()}%"
         q = q.filter(
@@ -81,8 +83,22 @@ def update_asset(db: Session, asset_id: int, data: AssetUpdate) -> Asset:
 
 def delete_asset(db: Session, asset_id: int) -> None:
     asset = get_asset(db, asset_id)
-    db.delete(asset)
+    asset.deleted_at = utcnow()
     db.commit()
+
+
+def restore_asset(db: Session, asset_id: int) -> Asset:
+    asset = get_asset(db, asset_id)
+    asset.deleted_at = None
+    db.commit()
+    return asset
+
+
+def purge_asset(db: Session, asset_id: int) -> None:
+    asset = db.query(Asset).filter(Asset.id == asset_id).first()
+    if asset:
+        db.delete(asset)
+        db.commit()
 
 
 def related_assets(db: Session, asset_id: int) -> list[Asset]:

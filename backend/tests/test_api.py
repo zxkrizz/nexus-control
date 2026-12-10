@@ -40,6 +40,8 @@ def test_asset_crud(client):
 
     r = client.delete(f"/api/assets/{asset_id}")
     assert r.status_code == 204
+    assert client.get(f"/api/assets/{asset_id}").status_code == 200  # soft delete keeps the row
+    client.delete(f"/api/assets/{asset_id}?purge=true")
     assert client.get(f"/api/assets/{asset_id}").status_code == 404
 
 

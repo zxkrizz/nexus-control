@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
-import { Download, Plus, Search, Server, Trash2, Upload } from "lucide-react";
+import { Download, Plus, RotateCcw, Search, Server, Trash2, Upload } from "lucide-react";
 import { apiDelete, apiGet, apiPost, apiPut } from "../lib/api";
 import type { Asset, AssetType, Environment, Page } from "../types";
 import { Button } from "../components/ui/button";
@@ -204,6 +204,7 @@ export function AssetsPage() {
     }
   });
   const [bulkOpen, setBulkOpen] = useState(false);
+  const [showTrash, setShowTrash] = useState(false);
   const { t } = useTranslation();
   const colCount = 5 + [cols.environment, cols.ip, cols.ram, cols.updated].filter((c) => c !== false).length;
   const [type, setType] = useState("");
@@ -222,6 +223,7 @@ export function AssetsPage() {
   if (type) params.set("asset_type", type);
   if (env) params.set("environment", env);
   if (status) params.set("status", status);
+  if (showTrash) params.set("deleted", "true");
 
   const { data, isLoading } = useQuery({
     queryKey: ["assets", params.toString()],
@@ -275,6 +277,23 @@ export function AssetsPage() {
     },
   });
 
+  const exportJson = () => {
+    fetch("/api/assets/export/json")
+      .then((r) => r.json())
+      .then((data) => {
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "nexus-inventory.json";
+        a.click();
+      });
+  };
+
+  const restoreMut = useMutation({
+    mutationFn: (id: number) => apiPost(`/assets/${id}/restore`, {}),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["assets"] }),
+  });
+
   const exportCsv = () => {
     fetch("/api/assets/export/csv")
       .then((r) => r.text())
@@ -318,6 +337,12 @@ export function AssetsPage() {
             </Button>
             <Button variant="outline" size="sm" onClick={exportCsv}>
               <Download size={14} /> Export CSV
+            </Button>
+            <Button variant="outline" size="sm" onClick={exportJson}>
+              <Download size={14} /> Export JSON
+            </Button>
+            <Button variant={showTrash ? "default" : "outline"} size="sm" onClick={() => { setShowTrash((v) => !v); setPage(1); }}>
+              Trash
             </Button>
             <Button size="sm" onClick={() => setCreateOpen(true)}>
               <Plus size={14} /> New asset
@@ -492,6 +517,12 @@ export function AssetsPage() {
                       onClick={() => setEditAsset(a)}>
                       <span className="text-xs">✎</span>
                     </Button>
+                    {showTrash && (
+                      <Button variant="ghost" size="icon" aria-label={`Restore ${a.name}`}
+                        onClick={() => restoreMut.mutate(a.id)}>
+                        <RotateCcw size={14} />
+                      </Button>
+                    )}
                     <Button variant="ghost" size="icon" aria-label={`Delete ${a.name}`}
                       onClick={() => setDeleteAsset(a)}>
                       <Trash2 size={14} className="text-[hsl(var(--destructive))]" />

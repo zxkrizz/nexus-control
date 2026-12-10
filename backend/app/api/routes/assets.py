@@ -25,11 +25,12 @@ def list_assets(
     environment: Environment | None = None,
     status: AssetStatus | None = None,
     sort: str = "name",
+    deleted: bool = False,
     order: str = "asc",
     page: int = Query(1, ge=1),
     page_size: int = Query(50, ge=1, le=200),
 ):
-    items, total = svc.list_assets(db, search, asset_type, environment, status, sort, order, page, page_size)
+    items, total = svc.list_assets(db, search, asset_type, environment, status, sort, order, page, page_size, deleted)
     return Page[AssetOut](
         items=[AssetOut.model_validate(a) for a in items],
         total=total, page=page, page_size=page_size,
@@ -67,13 +68,28 @@ def patch_asset(asset_id: int, data: AssetUpdate, db: Session = Depends(get_db))
 
 
 @router.delete("/{asset_id}", status_code=204)
-def delete_asset(asset_id: int, db: Session = Depends(get_db)):
-    svc.delete_asset(db, asset_id)
+def delete_asset(asset_id: int, purge: bool = False, db: Session = Depends(get_db)):
+    if purge:
+        svc.purge_asset(db, asset_id)
+    else:
+        svc.delete_asset(db, asset_id)
+
+
+@router.post("/{asset_id}/restore", response_model=AssetOut)
+def restore_asset(asset_id: int, db: Session = Depends(get_db)):
+    return AssetOut.model_validate(svc.restore_asset(db, asset_id))
 
 
 @router.get("/export/csv", response_class=PlainTextResponse)
 def export_csv(db: Session = Depends(get_db)):
     return svc.export_csv(db)
+
+
+@router.get("/export/json")
+def export_json(db: Session = Depends(get_db)):
+    from app.models.infra import Asset
+
+    return [AssetOut.model_validate(a).model_dump() for a in db.query(Asset).all()]
 
 
 @router.post("/import/csv", status_code=201)

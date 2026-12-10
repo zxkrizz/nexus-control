@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     trusted_internal_monitoring: bool = False
     monitor_interval_seconds: int = 30
     metric_interval_seconds: int = 60
+    metric_retention_days: int = 30
+    downsample_after_days: int = 7
     admin_password: str = "admin"
     api_key: str = "nexus-dev-key"
     smtp_host: str = "localhost"

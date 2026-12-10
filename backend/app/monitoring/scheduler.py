@@ -7,6 +7,7 @@ from app.database import SessionLocal
 from app.models.monitoring import Service
 from app.services import alerts as alert_svc
 from app.services import automation_runs as runs_svc
+from app.services import retention
 from app.services.metrics import SimulatedMetricsProvider, record_metrics
 from app.services.monitoring import run_check
 from app.services.url_policy import validate_target_url
@@ -29,6 +30,8 @@ async def monitoring_loop(stop: asyncio.Event) -> None:
             try:
                 alert_svc.evaluate(db)
                 runs_svc.run_due(db, datetime.now(timezone.utc))
+                if retention.due(datetime.now(timezone.utc)):
+                    retention.downsample(db)
             finally:
                 db.close()
         except Exception:  # noqa: BLE001

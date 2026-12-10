@@ -69,15 +69,16 @@ def test_scoped_keys_and_rotation(client):
         assert c.get("/api/alerts", headers={"X-API-Key": rotated["token"]}).status_code == 200
 
 
-def test_session_idle_expiry(client, db_session):
+def test_session_idle_expiry(db_session):
     from app.core.security import hash_token
     from app.models.auth import UserSession
 
-    token = client.cookies.get("nexus_session")
-    row = db_session.query(UserSession).filter(UserSession.token_hash == hash_token(token)).first()
-    assert row
-    row.last_seen = row.last_seen - timedelta(hours=13)
-    db_session.commit()
     with _client() as c:
+        _login(c)
+        token = c.cookies.get("nexus_session")
+        row = db_session.query(UserSession).filter(UserSession.token_hash == hash_token(token)).first()
+        assert row
+        row.last_seen = row.last_seen - timedelta(hours=13)
+        db_session.commit()
         c.cookies.set("nexus_session", token)
         assert c.get("/api/alerts").status_code == 401

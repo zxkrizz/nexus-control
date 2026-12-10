@@ -33,6 +33,14 @@ def db_session():
         db.close()
 
 
+@pytest.fixture(scope="session", autouse=True)
+def _migrations():
+    from app.database import init_db
+
+    init_db()
+    yield
+
+
 @pytest.fixture(autouse=True)
 def _clear_login_limit():
     from app.core.middleware import FAILURES

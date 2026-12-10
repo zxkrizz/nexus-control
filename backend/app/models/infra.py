@@ -86,6 +86,7 @@ class Asset(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, onupdate=utcnow
     )
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     ip_addresses: Mapped[list["IpAddress"]] = relationship(
         back_populates="asset", cascade="all, delete-orphan", order_by="IpAddress.id"
