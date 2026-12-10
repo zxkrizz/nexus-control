@@ -1,0 +1,9 @@
+node_modules/
+dist/
+__pycache__/
+*.pyc
+.pytest_cache/
+backend/nexus_control.db
+backend/vite.log
+frontend/vite.log
+.env

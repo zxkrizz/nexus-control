@@ -1,0 +1,30 @@
+services:
+  backend:
+    build: ./backend
+    environment:
+      NEXUS_DATABASE_URL: sqlite:////data/nexus_control.db
+      NEXUS_SEED_DEMO_DATA: "true"
+      NEXUS_TRUSTED_INTERNAL_MONITORING: "false"
+    volumes:
+      - nexus-data:/data
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/api/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  nexus-data:

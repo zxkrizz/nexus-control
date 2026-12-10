@@ -1,0 +1,14 @@
+[Unit]
+Description=Nexus Control backend
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/nexus-control/backend
+ExecStart=/usr/bin/env python3 -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+Restart=always
+RestartSec=5
+Environment=NEXUS_DATABASE_URL=sqlite:////var/lib/nexus-control/nexus_control.db
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,130 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* AWS Console palette */
+    --background: 180 3% 95%;
+    --foreground: 222 12% 10%;
+    --card: 0 0% 100%;
+    --surface: 0 0% 98%;
+    --border: 180 5% 85%;
+    --muted: 180 4% 93%;
+    --muted-foreground: 215 8% 36%;
+    --primary: 203 100% 37%;
+    --primary-foreground: 0 0% 100%;
+    --accent: 210 60% 97%;
+    --destructive: 11 83% 45%;
+    --success: 108 96% 26%;
+    --warning: 26 87% 50%;
+    --topbar: 215 26% 19%;
+  }
+
+  .dark {
+    --background: 222 14% 10%;
+    --foreground: 210 14% 92%;
+    --card: 222 14% 13%;
+    --surface: 222 14% 15%;
+    --border: 222 10% 22%;
+    --muted: 222 10% 18%;
+    --muted-foreground: 215 10% 65%;
+    --primary: 203 82% 48%;
+    --primary-foreground: 222 14% 10%;
+    --accent: 217 19% 22%;
+    --topbar: 222 16% 8%;
+    color-scheme: dark;
+  }
+
+  * {
+    border-color: hsl(var(--border));
+  }
+
+  body {
+    background: hsl(var(--background));
+    color: hsl(var(--foreground));
+    font-family: "Amazon Ember", Inter, system-ui, sans-serif;
+    font-feature-settings: "cv02", "cv03";
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::::-webkit-scrollbar-thumb {
+    background: hsl(180 4% 80%);
+    border-radius: 8px;
+  }
+}
+
+@layer components {
+  .hljs {
+    background: transparent;
+    color: hsl(222 12% 20%);
+  }
+  .hljs-keyword,
+  .hljs-selector-tag {
+    color: hsl(203 100% 37%);
+  }
+  .hljs-string {
+    color: hsl(108 96% 26%);
+  }
+  .hljs-comment {
+    color: hsl(215 8% 50%);
+  }
+  .hljs-number,
+  .hljs-literal {
+    color: hsl(26 87% 42%);
+  }
+}
+
+.prose-docs h1 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin: 1rem 0 0.5rem;
+}
+.prose-docs h2 {
+  font-size: 1.2rem;
+  font-weight: 600;
+  margin: 1rem 0 0.5rem;
+}
+.prose-docs p {
+  margin: 0.5rem 0;
+  color: hsl(215 8% 30%);
+}
+.prose-docs ul {
+  list-style: disc;
+  padding-left: 1.5rem;
+  margin: 0.5rem 0;
+}
+.prose-docs code {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.85em;
+  background: hsl(180 4% 93%);
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+}
+.prose-docs pre {
+  background: hsl(0 0% 98%);
+  border: 1px solid hsl(180 5% 85%);
+  border-radius: 4px;
+  padding: 0.75rem;
+  overflow-x: auto;
+  margin: 0.75rem 0;
+}
+.prose-docs pre code {
+  background: transparent;
+  padding: 0;
+}
+.prose-docs table {
+  border-collapse: collapse;
+  margin: 0.75rem 0;
+}
+.prose-docs th,
+.prose-docs td {
+  border: 1px solid hsl(var(--border));
+  padding: 0.35rem 0.6rem;
+}
+.prose-docs a {
+  color: hsl(var(--primary));
+}
